@@ -38,11 +38,17 @@ implements
     for (let line = 0; line < document.lineCount; line += 1) {
       const t = document.lineAt(line).text;
       let match;
+      // eslint-disable-next-line no-param-reassign
+      regex.lastIndex = 0;
       // eslint-disable-next-line no-cond-assign
       while ((match = regex.exec(t)) != null) {
         const offset = match.index + 1;
         const res = func(line, match, offset);
         symbols = symbols.concat(res);
+        if (match.index === regex.lastIndex) {
+          // eslint-disable-next-line no-param-reassign
+          regex.lastIndex += 1;
+        }
       }
     }
     return symbols;
@@ -90,7 +96,7 @@ implements
   // find inline nodes
   // /^\s*((([\w\d]+)\s*)+)(?!.*(=|->|{|\[))/g
   private findNodeDefinition(document: TextDocument): DocumentSymbolInformation[] {
-    const regex = /^\s*((([\w\d]+|"(?:[^"\\]|\\.)*")\s*)+)(?!.*(=|->|{|\[))/g;
+    const regex = /^\s*((([\w\d]+|"(?:[^"\\]|\\.)*")\s*)+)/g;
     const regexSymbol = /([\w\d]+|"(?:[^"\\]|\\.)*")/g;
 
     return this.lineIterator(
@@ -101,6 +107,10 @@ implements
         captures: RegExpExecArray,
         offset: number,
       ): DocumentSymbolInformation[] => {
+        const lineText = document.lineAt(lineNumber).text;
+        if (lineText.indexOf("=") !== -1 || lineText.indexOf("->") !== -1 || lineText.indexOf("{") !== -1 || lineText.indexOf("[") !== -1) {
+          return [];
+        }
         const symbols: DocumentSymbolInformation[] = [];
         let symbol;
         // eslint-disable-next-line no-cond-assign
